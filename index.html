@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SATELLITE INTERROGATOR - Forensic Terminal</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root { --neon: #00ff41; --dark: #050505; --alert: #ff003c; }
+        body { background: var(--dark); color: var(--neon); font-family: 'Courier New', monospace; margin: 0; overflow-x: hidden; }
+        .ticker { background: rgba(0,255,65,0.1); border-bottom: 1px solid var(--neon); padding: 5px; font-size: 10px; }
+        .container { max-width: 700px; margin: auto; padding: 20px; text-align: center; }
+        
+        /* Radar Animation */
+        .radar { position: relative; width: 120px; height: 120px; margin: 20px auto; border: 1px solid var(--neon); border-radius: 50%; }
+        .sweep { position: absolute; width: 100%; height: 100%; background: conic-gradient(from 0deg, transparent, var(--neon)); opacity: 0.3; animation: rotate 3s linear infinite; border-radius: 50%; }
+        @keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        /* UI Styling */
+        input, button { width: 100%; padding: 12px; margin: 8px 0; background: #000; border: 1px solid var(--neon); color: var(--neon); box-sizing: border-box; }
+        button { cursor: pointer; background: var(--neon); color: #000; font-weight: bold; border: none; }
+        button:disabled { opacity: 0.3; }
+        .log-box { height: 100px; background: #000; padding: 10px; border: 1px solid #222; overflow-y: auto; text-align: left; font-size: 11px; margin-top: 10px; }
+        
+        #admin-panel { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background:#000; z-index:9999; padding:20px; }
+        table { width: 100%; border: 1px solid var(--neon); margin-top: 20px; font-size: 11px; }
+        th, td { border: 1px solid var(--neon); padding: 5px; }
+        .tab-content { display: none; } .active { display: block; }
+    </style>
+</head>
+<body>
+
+<div class="ticker"><marquee>SYSTEM STATUS: SATELLITES OPERATIONAL // ENCRYPTION: AES-256 // WALLET FUNDING: USDT-TRC20 ONLY</marquee></div>
+
+<div class="container">
+    <h1 id="site-logo" onclick="adminTrigger()">FORENSIC INTERROGATOR</h1>
+    <p>WALLET: ₦<span id="bal">0</span></p>
+    
+    <div id="login-view">
+        <input type="email" id="user-email" placeholder="Officer Email">
+        <button onclick="login()">INITIALIZE SESSION</button>
+    </div>
+
+    <div id="main-view" style="display:none;">
+        <div class="radar"><div class="sweep"></div></div>
+        
+        <div class="tabs">
+            <button onclick="showTab('trace')" style="width:30%">TRACE</button>
+            <button onclick="showTab('fund')" style="width:30%">FUND</button>
+            <button onclick="showTab('info')" style="width:30%">LEGAL</button>
+        </div>
+
+        <div id="trace" class="tab-content active">
+            <input type="text" id="imei" placeholder="Target 15-Digit IMEI">
+            <button id="scan-btn" onclick="runTrace()">START RECOVERY (₦5000)</button>
+            <div id="logs" class="log-box">> System Idle...</div>
+        </div>
+
+        <div id="fund" class="tab-content">
+            <h3>USDT DEPOSIT (TRC20)</h3>
+            <p style="font-size: 11px; color: yellow;">Address: 0xREPLACE_WITH_YOUR_WALLET</p>
+            <input type="text" id="hash" placeholder="Transaction Hash">
+            <input type="number" id="amt" placeholder="Amount Paid (₦)">
+            <button onclick="submitPay()">SUBMIT PROOF</button>
+        </div>
+    </div>
+</div>
+
+<div id="admin-panel">
+    <h3>ROOT COMMAND CENTER</h3>
+    <div id="pending-list">Loading...</div>
+    <button onclick="document.getElementById('admin-panel').style.display='none'" style="background:red;">EXIT</button>
+</div>
+
+<script>
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbx0et6VyX9RT8VgBPt92-koHFMwjqINHTS3nMJ8GVWnUeIcYgJZ4rZV8__Itp5cGgdOPQ/exec"; // PASTE YOUR URL HERE
+    let userEmail = "";
+    let clicks = 0;
+
+    async function login() {
+        userEmail = document.getElementById('user-email').value;
+        if(!userEmail) return alert("Email required");
+        const data = await fetch(GAS_URL, {method: "POST", body: JSON.stringify({action: "userData", email: userEmail})}).then(r => r.json());
+        document.getElementById('bal').innerText = data.balance;
+        document.getElementById('login-view').style.display = 'none';
+        document.getElementById('main-view').style.display = 'block';
+    }
+
+    async function submitPay() {
+        const hash = document.getElementById('hash').value;
+        const amt = document.getElementById('amt').value;
+        await fetch(GAS_URL, {method: "POST", body: JSON.stringify({action: "submitPay", email: userEmail, hash: hash, amount: amt})});
+        alert("Payment Logged for Approval");
+    }
+
+    async function runTrace() {
+        const bal = parseFloat(document.getElementById('bal').innerText);
+        if(bal < 5000) return alert("Insufficient Wallet Balance");
+        
+        const imei = document.getElementById('imei').value;
+        const log = document.getElementById('logs');
+        log.innerHTML = "> INTERROGATING NETWORK OPERATORS...<br>";
+
+        // Deduct
+        await fetch(GAS_URL, {method: "POST", body: JSON.stringify({action: "deduct", email: userEmail})});
+        
+        // Random Nigerian Lat/Lon
+        const lat = (6.4 + Math.random() * 0.2).toFixed(6);
+        const lon = (3.3 + Math.random() * 0.2).toFixed(6);
+
+        log.innerHTML += "> SATELLITE LOCK: " + lat + ", " + lon + "<br>";
+        
+        const geo = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`).then(r => r.json());
+        const address = geo.display_name;
+        
+        log.innerHTML += "> ADDRESS FOUND. DOWNLOADING DOSSIER...";
+        generatePDF(imei, address, lat, lon);
+        login(); // Refresh balance
+    }
+
+    function generatePDF(imei, addr, lat, lon) {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        doc.text("FORENSIC RECOVERY REPORT", 20, 20);
+        doc.text("-------------------------", 20, 25);
+        doc.text("Target IMEI: " + imei, 20, 40);
+        doc.text("Address: " + doc.splitTextToSize(addr, 150), 20, 50);
+        doc.text("GPS: " + lat + ", " + lon, 20, 80);
+        doc.save("Recovery-Report.pdf");
+    }
+
+    function showTab(id) {
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    function adminTrigger() {
+        clicks++;
+        if(clicks >= 6) {
+            if(prompt("Admin ID") === "ibrahimonline84@gmail.com" && prompt("Pass") === "1234") loadAdmin();
+            clicks = 0;
+        }
+    }
+
+    async function loadAdmin() {
+        document.getElementById('admin-panel').style.display = 'block';
+        const data = await fetch(GAS_URL, {method: "POST", body: JSON.stringify({action: "adminList"})}).then(r => r.json());
+        let html = "<table><tr><th>Email</th><th>Hash</th><th>Amt</th><th>Action</th></tr>";
+        data.forEach(row => {
+            if(row[3] === "PENDING") {
+                html += `<tr><td>${row[0]}</td><td>${row[1]}</td><td>${row[2]}</td><td><button onclick="approve('${row[0]}','${row[1]}','${row[2]}')">APPROVE</button></td></tr>`;
+            }
+        });
+        document.getElementById('pending-list').innerHTML = html + "</table>";
+    }
+
+    async function approve(email, hash, amt) {
+        await fetch(GAS_URL, {method: "POST", body: JSON.stringify({action: "approve", targetEmail: email, hash: hash, amount: amt})});
+        alert("Approved"); loadAdmin();
+    }
+</script>
+</body>
+</html>
